@@ -1,0 +1,1316 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Baú Maldito</title>
+<meta name="claude:search" content="Baú Maldito é um jogo no estilo roleta russa com 20 baús explosivos, em português. Dá pra jogar contra um robô com IA ou em sala com código de 3 números. Em primeira pessoa, numa adega escura, com músicas sombrias e sangue na tela.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Nosifer&family=Rye&display=swap">
+<style>
+/* Layout: menu com baú ao fundo; na partida, você vê da sua cadeira: IA do outro lado, 20 baús na mesa, dois botões embaixo. Visual único, sempre escuro. */
+:root{
+  color-scheme:dark;
+  --void:#050307; --stone:#120e16; --mortar:#08060a;
+  --brass:#b8873a; --lamp:#ffcc6e; --blood:#a80f1a; --bone:#e6ddc9; --muted:#8b7f74;
+  --f-title:'Rye',Georgia,serif; --f-gore:'Nosifer','Rye',Impact,sans-serif; --f-ui:'Barlow Semi Condensed','Arial Narrow',system-ui,sans-serif;
+  --safe-l:max(16px,env(safe-area-inset-left,0px)); --safe-r:max(16px,env(safe-area-inset-right,0px));
+}
+html,body{height:100%}
+body{background:var(--void);color:var(--bone);font:600 16px/1.35 var(--f-ui);-webkit-tap-highlight-color:transparent;user-select:none}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+#app{--light:.62;position:relative;height:100%;min-height:560px;overflow:hidden;isolation:isolate}
+
+#room{position:absolute;inset:0;z-index:0;background:repeating-linear-gradient(0deg,transparent 0 34px,var(--mortar) 34px 37px),repeating-linear-gradient(90deg,transparent 0 76px,rgba(0,0,0,.35) 76px 79px),var(--stone)}
+#room::before{content:"";position:absolute;left:0;right:0;bottom:0;height:24%;background:repeating-linear-gradient(90deg,#1c110a 0 62px,#0e0805 62px 65px);border-top:4px solid #050302}
+#room::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 72% 60% at 50% 38%,transparent 0,rgba(3,2,5,.68) 62%,rgba(1,0,2,.97) 100%)}
+.playing #room::before{display:none}
+#cone{position:absolute;top:60px;left:50%;width:min(720px,150%);height:92%;transform:translateX(-50%);z-index:0;pointer-events:none;
+  background:linear-gradient(rgba(255,196,100,.3),rgba(255,180,80,.05) 75%,transparent);clip-path:polygon(46% 0,54% 0,92% 100%,8% 100%);filter:blur(7px);opacity:var(--light)}
+#lamp{position:absolute;top:0;left:50%;width:84px;margin-left:-42px;z-index:3;pointer-events:none;transform-origin:50% 0;animation:sway 6s ease-in-out infinite}
+#lamp .glow{position:absolute;left:50%;top:66px;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,150,.65),rgba(255,180,80,.14) 35%,transparent 68%);opacity:var(--light)}
+#lamp svg{position:relative;display:block;width:100%}
+#bulb{opacity:calc(.2 + var(--light) * .8)}
+.playing #lamp{width:56px;margin-left:-28px}
+.playing #lamp .glow{top:44px}
+@keyframes sway{0%,100%{transform:rotate(1.8deg)}50%{transform:rotate(-1.8deg)}}
+#dark{position:absolute;inset:0;z-index:3;pointer-events:none;background:#000;opacity:calc((1 - var(--light)) * .6)}
+
+/* menu (o de antes, mais escuro) */
+#menu{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;text-align:center;overflow-y:auto;padding-block:104px 18px;padding-left:var(--safe-l);padding-right:var(--safe-r)}
+h1{font:400 clamp(40px,12vw,76px)/1.05 var(--f-title);margin:0;color:var(--brass);text-shadow:0 4px 0 #2a0807,0 0 30px rgba(120,0,0,.45);text-wrap:balance}
+.sub{margin:0;color:var(--muted);font-size:18px}
+#bigchest{width:min(480px,100%,52vh);flex:none;margin-top:auto;filter:brightness(calc(.45 + var(--light) * .6)) drop-shadow(0 18px 14px rgba(0,0,0,.8))}
+#bigchest svg{display:block;width:100%;height:auto;overflow:visible}
+.spark{transform-box:fill-box;transform-origin:center;animation:spark .28s steps(2) infinite}
+@keyframes spark{50%{transform:scale(.55) rotate(40deg)}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.btn{border:0;border-radius:6px;padding:10px 18px;min-height:52px;font:700 19px/1.1 var(--f-ui);letter-spacing:.02em;background:#2c2430;box-shadow:0 4px 0 #0e0a11,inset 0 0 0 2px rgba(255,255,255,.08)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #0e0a11}
+.btn.primary{background:var(--brass);color:#1c1002;box-shadow:0 4px 0 #55390c}
+.btn.danger{background:#74131b;box-shadow:0 4px 0 #33070b}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn small{display:block;font:600 13px/1.2 var(--f-ui);opacity:.85;margin-top:2px}
+#start{width:min(300px,100%);font:400 26px/1 var(--f-title);padding-block:16px}
+details{width:min(420px,100%);color:var(--muted);font-size:15px}
+summary{cursor:pointer;padding:6px}
+details ul{text-align:left;margin:6px 0 0;padding:12px 14px 12px 30px;background:rgba(5,3,7,.92);border-radius:8px;color:var(--bone);font-weight:500}
+
+/* partida */
+#game{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column}
+#hud{position:absolute;top:8px;left:var(--safe-l);right:var(--safe-r);z-index:6;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;text-shadow:0 2px 5px #000}
+#turn{display:block;font:400 clamp(20px,5.6vw,28px)/1.15 var(--f-title);color:var(--brass)}
+#left{display:block;font-size:13px;color:var(--muted);max-width:36vw;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:6px;pointer-events:auto}
+.chip{border:1px solid #3a303e;background:rgba(5,3,7,.8);border-radius:6px;min-height:36px;padding:4px 9px;font-size:14px}
+#arena{position:relative;flex:1;min-height:0;width:100%;max-width:940px;margin:58px auto 0}
+#robot{position:absolute;top:0;overflow:visible;z-index:1;filter:brightness(calc(.55 + var(--light) * .6))}
+.eyes{filter:drop-shadow(0 0 5px #ff2a2a)}
+.thinking .eyes{animation:scan .7s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+#table{position:absolute;left:0;right:0;bottom:-20px;z-index:2;clip-path:polygon(5% 0,95% 0,100% 100%,0 100%);filter:brightness(calc(.55 + var(--light) * .55));
+  background:linear-gradient(#8a5a2c 0 6px,transparent 6px),radial-gradient(ellipse 65% 60% at 50% 22%,rgba(255,196,100,.2),transparent 70%),linear-gradient(transparent 55%,rgba(0,0,0,.6)),repeating-linear-gradient(0deg,transparent 0 46px,#1a0e06 46px 49px),#3e2412}
+.claw,.hand{position:absolute;pointer-events:none;transition:transform .45s cubic-bezier(.3,.8,.4,1)}
+.claw{z-index:3}
+.hand{z-index:5}
+.claw svg,.hand svg{display:block;width:100%;height:auto;overflow:visible;filter:brightness(calc(.55 + var(--light) * .55)) drop-shadow(0 6px 5px rgba(0,0,0,.6))}
+#chests{position:absolute;inset:0;z-index:4;pointer-events:none}
+.chest{position:absolute;padding:0;border:0;background:none;border-radius:8px;pointer-events:auto;filter:brightness(calc(.55 + var(--light) * .55));transition:transform .15s}
+.chest svg{display:block;width:100%;height:auto;overflow:visible}
+.chest text{font:700 18px var(--f-ui);fill:#241503}
+.pick .chest:not(.open){filter:brightness(calc(.75 + var(--light) * .55)) drop-shadow(0 0 6px rgba(255,204,110,.85))}
+.pick .chest:not(.open):hover{transform:translateY(-4px)}
+.chest.open{cursor:default;opacity:.55}
+.chest.open.bomb{opacity:1}
+.chest.mark{transform:scale(1.16);filter:brightness(1.3) drop-shadow(0 0 8px #ff2a2a)!important}
+.chest.shaking{animation:rattle .14s linear infinite;filter:brightness(1.3) drop-shadow(0 0 12px var(--lamp))}
+.chest.boom{opacity:1;filter:drop-shadow(0 0 16px #ff5a1f)}
+@keyframes rattle{0%,100%{transform:scale(1.15) rotate(0)}25%{transform:scale(1.15) rotate(-6deg) translateX(-2px)}75%{transform:scale(1.15) rotate(6deg) translateX(2px)}}
+#say{position:absolute;z-index:6;padding:6px 10px;background:rgba(5,3,7,.92);border:1px solid #6a1d26;border-radius:12px 12px 12px 2px;font-size:15px;font-weight:500;color:#ffb0aa;line-height:1.2}
+#say:empty{display:none}
+#actions{position:relative;z-index:6;width:100%;max-width:520px;margin:0 auto;min-height:104px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding-block:4px 12px;padding-left:var(--safe-l);padding-right:var(--safe-r)}
+#msg{margin:0;text-align:center;font-size:17px;text-shadow:0 2px 4px #000,0 0 8px #000}
+.row{display:flex;gap:10px;justify-content:center;min-height:52px}
+.row .btn{flex:1;min-width:0}
+
+/* sangue e fim */
+#hurt{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 50%,rgba(150,0,10,.25) 20%,rgba(120,0,8,.9) 100%)}
+#hurt.on{opacity:1}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+#end{position:absolute;inset:0;z-index:8;display:flex;align-items:safe center;justify-content:center;overflow-y:auto;background:rgba(3,2,4,.66);padding-block:16px;padding-left:var(--safe-l);padding-right:var(--safe-r);animation:fade .5s both}
+.card{width:min(440px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;background:rgba(14,5,8,.92);border:2px solid #4d1016;border-radius:12px;padding:22px 18px}
+.card p{margin:0;font-weight:500;font-size:17px}
+.card .row{width:100%}
+#endTitle{margin:0;font:400 clamp(30px,9vw,46px)/1.25 var(--f-gore);color:#d01723;text-shadow:0 0 22px rgba(195,18,31,.55)}
+#end.win .card{border-color:var(--brass)}
+#end.win #endTitle{font-family:var(--f-title);color:var(--brass);text-shadow:none}
+@keyframes fade{from{opacity:0}}
+.shake{animation:quake .55s linear}
+@keyframes quake{10%,50%,90%{transform:translate(-12px,6px)}30%,70%{transform:translate(12px,-7px)}100%{transform:none}}
+
+@media (max-height:700px){#menu{padding-block:96px 10px;gap:8px}#bigchest{width:min(400px,100%,40vh)}}
+@media (orientation:landscape) and (max-height:520px){
+  #app{min-height:340px}
+  #arena{margin-top:26px}
+  #actions{min-height:76px;gap:4px;padding-block:2px 8px}
+  .row,.btn{min-height:42px}
+  .btn{padding-block:5px;font-size:17px}
+  .btn small{font-size:11px}
+  #msg{font-size:14px}
+  #turn{font-size:19px}
+  #left{max-width:22vw;font-size:12px}
+  #menu{padding-block:60px 8px;gap:4px}
+  #menu h1{font-size:34px}
+  .sub{display:none}
+  #bigchest{width:min(300px,38vh)}
+  #start{padding-block:10px;font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){#lamp,.spark,.shake,.chest.shaking,.thinking .eyes,.pulse{animation:none}}
+#soundMenu{position:absolute;top:8px;right:var(--safe-r);z-index:6}
+.playing #soundMenu{display:none}
+#splash{position:absolute;inset:0;z-index:9;border:0;padding:0 var(--safe-r) 0 var(--safe-l);background:rgba(2,1,3,.93);color:var(--brass);font:400 clamp(24px,7vw,34px)/1.4 var(--f-title)}
+#splash span{animation:breathe 2.8s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash span{animation:none}}
+
+/* online */
+#actions{position:relative;z-index:6}
+.row .btn:disabled{opacity:1;filter:brightness(.5)}
+#start{font:700 19px/1.1 var(--f-ui);min-height:52px;padding:10px 12px}
+#menuBack{min-height:44px;padding-inline:34px}
+.menu-btns{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(420px,100%);flex:none}
+.menu-btns .row{width:100%}
+#lobby{position:absolute;inset:0;z-index:4;display:flex;align-items:safe center;justify-content:center;overflow-y:auto;padding-block:110px 18px;padding-left:var(--safe-l);padding-right:var(--safe-r)}
+#codeShow{font:400 clamp(60px,22vw,100px)/1.15 var(--f-title);color:var(--lamp);letter-spacing:.14em;padding-left:.14em}
+#joinForm{display:flex;flex-direction:column;gap:14px;width:100%}
+#codeInput{width:100%;text-align:center;font:400 52px/1.2 var(--f-title);letter-spacing:.3em;padding:6px 0 6px .3em;background:#050307;color:var(--lamp);border:2px solid #4d3a24;border-radius:8px;user-select:text}
+#codeInput::placeholder{color:#3a303e}
+#robot.man .eyes{filter:none}
+.claw.man svg{transform:rotate(180deg)}
+#bigchest{width:min(400px,100%,38vh)}
+@media (max-height:700px){#bigchest{width:min(360px,100%,30vh)}}
+@media (orientation:landscape) and (max-height:520px){
+  #menu{gap:2px}#bigchest{width:min(220px,26vh)}#multiBtns{flex-direction:row;width:min(640px,100%)}#multiBtns .row{flex:2}#multiBtns>.btn{flex:1}
+  #lobby{padding-block:44px 6px}#lobby .card{gap:6px;padding-block:8px}#codeShow{font-size:52px}#codeInput{font-size:30px}#joinForm{flex-direction:row}
+}
+</style>
+
+<div id="app">
+  <div id="room"></div>
+  <div id="cone"></div>
+  <div id="lamp" aria-hidden="true">
+    <div class="glow"></div>
+    <svg viewBox="0 0 84 90">
+      <path d="M42 0V30" stroke="#050307" stroke-width="3"/>
+      <rect x="35" y="28" width="14" height="14" rx="3" fill="#3c3641"/>
+      <path d="M8 66C10 48 24 40 42 40s32 8 34 26z" fill="#262129"/>
+      <path d="M8 66H76" stroke="#6d5f4a" stroke-width="3" stroke-linecap="round"/>
+      <path id="bulb" d="M31 67a11 12 0 0 0 22 0z" fill="#ffe3a3"/>
+    </svg>
+  </div>
+
+  <section id="menu">
+    <h1>Baú Maldito</h1>
+    <div id="bigchest" aria-hidden="true"></div>
+    <div class="menu-btns" id="mainBtns">
+      <div class="row"><button id="start" class="btn primary">Contra o bot</button><button id="multi" class="btn primary">Multiplayer</button></div>
+    </div>
+    <div class="menu-btns" id="multiBtns" hidden>
+      <div class="row"><button id="create" class="btn primary">Criar sala</button><button id="join" class="btn primary">Entrar em sala</button></div>
+      <button id="menuBack" class="btn">Voltar</button>
+    </div>
+    <details>
+      <summary>Como jogar</summary>
+      <ul>
+        <li>São 20 baús na mesa. De 2 a 7 explodem, e ninguém sabe quantos.</li>
+        <li>Na sua vez, abra 1 baú ou pule.</li>
+        <li>Quem pula tem que abrir 3 baús na vez seguinte.</li>
+        <li>Se o adversário pulou, você não pode pular de volta.</li>
+        <li>Abriu um explosivo, morreu.</li>
+        <li>Online: um cria a sala e o outro entra com o código de 3 números.</li>
+        <li>Numa partida online, ninguém volta pro menu até ela acabar.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="lobby" hidden>
+    <div class="card">
+      <p id="lobbyTitle"></p>
+      <div id="codeShow"></div>
+      <form id="joinForm" novalidate>
+        <input id="codeInput" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Código da sala" placeholder="000">
+        <button class="btn primary" type="submit">Entrar</button>
+      </form>
+      <p id="lobbyMsg" aria-live="polite"></p>
+      <button class="btn" id="lobbyBack">Voltar</button>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <div id="hud">
+      <div><span id="turn" aria-live="polite"></span><span id="left"></span></div>
+      <div class="tools"><button class="chip" id="sound"></button><button class="chip" id="toMenu">Menu</button></div>
+    </div>
+    <div id="arena">
+      <svg id="robot" viewBox="0 0 200 160" aria-hidden="true">
+        <path d="M46 170V44q0-12 12-12h84q12 0 12 12v126z" fill="#1b1009" stroke="#3a2413" stroke-width="3"/>
+        <path data-p d="M99 94C64 94 28 106 20 170H99z" fill="#4a515c" stroke="#737d8c" stroke-width="2"/>
+        <path data-p d="M101 94c35 0 71 12 79 76H101z" fill="#3c424d" stroke="#737d8c" stroke-width="2"/>
+        <rect data-p x="85" y="82" width="30" height="18" fill="#2b3039"/>
+        <g data-p><circle cx="100" cy="130" r="12" fill="#1c0709" stroke="#737d8c" stroke-width="2"/><circle class="pulse" cx="100" cy="130" r="5" fill="#ff2a2a"/></g>
+        <g data-p id="head">
+          <rect x="43" y="44" width="13" height="24" rx="4" fill="#525a66"/><rect x="144" y="44" width="13" height="24" rx="4" fill="#525a66"/>
+          <path d="M100 22V8" stroke="#737d8c" stroke-width="4"/><circle class="pulse" cx="100" cy="7" r="5" fill="#ff2a2a"/>
+          <rect x="54" y="19" width="92" height="72" rx="20" fill="#717a88"/>
+          <path d="M58 38Q100 22 142 38l-5 9Q100 35 63 47z" fill="#363c46"/>
+          <rect x="63" y="42" width="74" height="23" rx="11" fill="#06050a"/>
+          <g class="eyes"><circle cx="82" cy="53" r="5.5" fill="#ff2a2a"/><circle cx="118" cy="53" r="5.5" fill="#ff2a2a"/></g>
+          <path d="M76 77h48M84 72v10M95 72v10M105 72v10M116 72v10" stroke="#282d36" stroke-width="3"/>
+          <g fill="#2b3039"><circle cx="62" cy="28" r="2.5"/><circle cx="138" cy="28" r="2.5"/><circle cx="62" cy="82" r="2.5"/><circle cx="138" cy="82" r="2.5"/></g>
+        </g>
+      </svg>
+      <div id="table"></div>
+      <div class="claw" id="claw-l"></div><div class="claw" id="claw-r"></div>
+      <div id="chests"></div>
+      <div class="hand" id="hand-l"></div><div class="hand" id="hand-r"></div>
+      <div id="say" aria-live="polite"></div>
+    </div>
+    <div id="actions">
+      <p id="msg" aria-live="polite"></p>
+      <div class="row" id="btns"></div>
+    </div>
+  </section>
+
+  <div id="hurt"></div>
+  <div id="dark"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <button class="chip" id="soundMenu"></button>
+  <button id="splash"><span>Toque para entrar</span></button>
+
+  <div id="end" hidden>
+    <div class="card" role="dialog" aria-labelledby="endTitle">
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <p id="endBombs" style="color:var(--muted);font-size:15px"></p>
+      <div class="row"><button class="btn primary" id="again"></button><button class="btn" id="endMenu">Voltar ao menu</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const N = 20, KS = [2, 3, 4, 5, 6, 7];
+const $ = id => document.getElementById(id);
+const app = $('app'), arena = $('arena'), robot = $('robot'), fx = $('fx'), cx = fx.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- IA: calcula o jogo inteiro, sem saber onde estão as bombas ---------- */
+function makeBrain() {
+  const comb = (n, k) => { if (k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+  // depois de s baús seguros, qual a chance de cada quantidade de bombas?
+  function posterior(s) {
+    const w = KS.map(k => comb(N - s, k) / comb(N, k));
+    const total = w.reduce((a, b) => a + b, 0);
+    return w.map(x => total ? x / total : 0);
+  }
+  function safe(s) {
+    const left = N - s;
+    if (left <= 0) return 0;
+    return posterior(s).reduce((sum, p, i) => sum + p * Math.max(0, left - KS[i]) / left, 0);
+  }
+  const memo = new Map();
+  // chance de vitória de quem está jogando
+  function value(s, iOwe, youOwe) {
+    const key = s + ',' + +iOwe + +youOwe;
+    if (memo.has(key)) return memo.get(key);
+    let v;
+    if (iOwe) {
+      let p = 1, i = 0;
+      while (i < 3 && s + i < N && p > 0) { p *= safe(s + i); i++; }
+      v = p > 0 ? p * (1 - value(s + i, youOwe, false)) : 0;
+    } else {
+      v = openValue(s, youOwe);
+      if (!youOwe) v = Math.max(v, skipValue(s));
+    }
+    memo.set(key, v);
+    return v;
+  }
+  function openValue(s, youOwe) {
+    const p = safe(s);
+    return p > 0 ? p * (1 - value(s + 1, youOwe, false)) : 0;
+  }
+  function skipValue(s) { return 1 - value(s, false, true); }
+  return { posterior, risk: s => 1 - safe(s), openValue, skipValue, value };
+}
+const brain = makeBrain();
+
+/* ---------- sons sintetizados ---------- */
+let audio = null, muted = false;
+try { muted = localStorage.getItem('roleta-mudo') === '1'; } catch (e) {}
+function wake() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch (e) { audio = null; }
+}
+function tone(f1, f2, dur, type = 'sine', vol = .15, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t);
+  o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + dur);
+}
+function noise(dur, f1, f2, vol, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.currentTime + delay;
+  const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * dur), audio.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = audio.createBufferSource(), lp = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = buf; lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(f1, t);
+  lp.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  src.connect(lp).connect(g).connect(audio.destination);
+  src.start(t);
+}
+const sfx = {
+  creak: () => { tone(80, 150, .35, 'sawtooth', .05); tone(120, 90, .3, 'sawtooth', .04, .35); },
+  coin: () => { tone(900, 900, .12, 'triangle', .14); tone(1350, 1350, .25, 'triangle', .12, .08); },
+  tick: () => tone(1500, 1200, .04, 'square', .025),
+  fuse: () => noise(.55, 6000, 3000, .12),
+  boom: () => { noise(1.5, 2500, 60, .8); tone(140, 28, 1.1, 'sine', .7); noise(.3, 900, 200, .4, .25); noise(.25, 700, 150, .35, .6); },
+  skip: () => tone(420, 190, .28, 'square', .06),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .3, 'triangle', .14, i * .13))
+};
+/* ---------- músicas (compostas na hora pelo próprio jogo) ---------- */
+let wanted = 'menu', song = null;
+const setMusic = name => { wanted = name; queueMicrotask(applyMusic); };
+function applyMusic() {
+  const name = muted ? null : wanted;
+  if (!audio || (song ? song.name : null) === name) return;
+  if (song) { song.stop(name ? 1 : .12); song = null; }
+  if (name) song = compose(name);
+}
+function compose(name) {
+  const now = () => audio.currentTime;
+  const out = audio.createGain(), comp = audio.createDynamicsCompressor();
+  out.gain.setValueAtTime(.001, now());
+  out.gain.exponentialRampToValueAtTime(1, now() + 1.2);
+  out.connect(comp).connect(audio.destination);
+  const live = [], loops = [];
+  const gain = (v, to = out) => { const g = audio.createGain(); g.gain.value = v; g.connect(to); return g; };
+  const filter = (type, f, q, to = out) => { const n = audio.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
+  const osc = (type, f, to) => { const o = audio.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(); live.push(o); return o; };
+  const lfo = (rate, depth, param) => { const g = audio.createGain(); g.gain.value = depth; g.connect(param); osc('sine', rate, g); };
+  const note = (t, f, dur, type, vol, to = out, attack = .01, bend = 1) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f * bend, t + dur);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(to);
+    o.start(t); o.stop(t + dur + .05);
+  };
+  const white = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+  white.getChannelData(0).forEach((_, i, d) => { d[i] = Math.random() * 2 - 1; });
+  const air = (t, dur, f, q, vol, to = out) => {
+    const s = audio.createBufferSource(), g = audio.createGain();
+    s.buffer = white; s.loop = true;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * .5);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    g.connect(to);
+    s.connect(filter('bandpass', f, q, g));
+    s.start(t, Math.random()); s.stop(t + dur + .05);
+  };
+  const every = (first, fn) => loops.push({ at: now() + first, fn }); // fn devolve em quantos segundos toca de novo
+
+  // eco de porão enorme
+  const cave = (seconds, wet) => {
+    const conv = audio.createConvolver(), len = Math.floor(audio.sampleRate * seconds);
+    const ir = audio.createBuffer(2, len, audio.sampleRate);
+    for (let c = 0; c < 2; c++) ir.getChannelData(c).forEach((_, i, d) => { d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; });
+    conv.buffer = ir;
+    const input = gain(1);
+    input.connect(conv); conv.connect(gain(wet));
+    return input;
+  };
+  const swell = (t, dur, vol, to) => {
+    const g = audio.createGain();
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * .5);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    g.connect(to);
+    return g;
+  };
+  // gemido: uma voz distante que vai caindo
+  const moan = (t, f, dur, vol, to, fall) => {
+    const g = swell(t, dur, vol, to), o = audio.createOscillator(), v = audio.createOscillator(), depth = audio.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 1.06, t + dur * .3);
+    o.frequency.exponentialRampToValueAtTime(f * fall, t + dur);
+    v.frequency.value = rnd(4.5, 6); depth.gain.value = f * .022;
+    v.connect(depth).connect(o.frequency);
+    o.connect(filter('bandpass', 620, 5, g)); o.connect(filter('bandpass', 1050, 7, g));
+    o.start(t); v.start(t); o.stop(t + dur); v.stop(t + dur);
+  };
+  // metal arrastando na pedra
+  const scrape = (t, dur, vol, to, from, until) => {
+    const s = audio.createBufferSource(), am = audio.createGain(), grit = audio.createOscillator(), depth = audio.createGain();
+    s.buffer = white; s.loop = true;
+    const band = filter('bandpass', from, 30, am);
+    band.frequency.setValueAtTime(from, t);
+    band.frequency.exponentialRampToValueAtTime(until, t + dur);
+    am.gain.value = .55; depth.gain.value = .45; grit.type = 'square'; grit.frequency.value = rnd(11, 22);
+    grit.connect(depth).connect(am.gain);
+    am.connect(swell(t, dur, vol, to));
+    s.connect(band);
+    s.start(t, Math.random()); s.stop(t + dur); grit.start(t); grit.stop(t + dur);
+  };
+
+  ({
+    // menu: porão que geme, caixinha quebrada quase parando, metal arrastando
+    menu() {
+      const hall = cave(4.5, .9);
+      const low = filter('lowpass', 420, 9);
+      lfo(.05, 260, low.frequency);
+      const drone = gain(.09, low);
+      [55, 57.6, 82.4, 110.9].forEach(f => osc('sawtooth', f, drone));
+      // notas quase iguais batendo uma na outra: é isso que dá agonia
+      const clash = gain(.032);
+      lfo(.09, .024, clash.gain);
+      osc('triangle', 220, clash); osc('triangle', 226.5, clash); osc('sine', 311.1, clash);
+      const box = [659, 622, 466, 494, 440, 311, 330, 294];
+      let i = 0;
+      every(1, t => {
+        const f = box[i++ % box.length], stuck = i % 7 === 0;
+        note(t, f, 3.6, 'triangle', .12, hall, .006, .92);
+        note(t, f * 2.03, 1.6, 'sine', .035, hall, .006, .93);
+        if (stuck) [.24, .48, .72].forEach(d => note(t + d, f, .2, 'triangle', .1, hall, .004, .88)); // emperrou
+        return stuck ? 4.5 : rnd(1.7, 2.9);
+      });
+      every(3, t => { moan(t, pick([185, 196, 233]), 5.5, .5, hall, .68); return rnd(7, 10); });
+      every(6, t => { scrape(t, rnd(2.5, 4), 1.4, hall, rnd(900, 1500), rnd(2200, 3400)); return rnd(9, 13); });
+      every(9, t => { [880, 932, 988, 1245].forEach(f => note(t, f * rnd(.98, 1.02), 4.6, 'sawtooth', .034, hall, 4.4, 1.1)); return rnd(11, 16); });
+      every(2, t => { note(t, 130, 2, 'sine', .45, out, .01, .35); air(t, 1.4, 180, 1, .22); return rnd(7, 10); });
+      every(4, t => { note(t, rnd(800, 1200), .11, 'sine', .11, hall, .004, 1.9); return rnd(2.5, 6); }); // goteira
+    },
+    // partida contra o bot e multiplayer: ronco pulsando, rajadas de batidas, caixinha e vidro
+    game() {
+      const S = .21, LOOP = 200; // um pulso e uma volta de uns 42 segundos
+      const hall = cave(3.5, .7), bed = gain(1);
+      const noiseBed = (type, f, q, vol) => {
+        const src = audio.createBufferSource(), g = gain(vol, bed);
+        src.buffer = white; src.loop = true;
+        src.connect(filter(type, f, q, g)); src.start(); live.push(src);
+        return g;
+      };
+      const low = filter('lowpass', 420, 5, bed);
+      lfo(.09, 170, low.frequency);
+      const drone = gain(.05, low);
+      lfo(.15, .032, drone.gain);
+      [43.65, 65.41, 87.31, 130.81, 131.6].forEach(f => osc('sawtooth', f, drone));
+      const pulse = (freqs, vol, rate) => { const g = gain(vol, bed); lfo(rate, vol * .9, g.gain); freqs.forEach(f => osc('triangle', f, g)); };
+      pulse([174.6, 207.7], .022, 1 / (S * 2));
+      pulse([311.1, 329.6], .009, 1 / S);
+      lfo(.13, .014, noiseBed('bandpass', 3200, .5, .024).gain);
+      noiseBed('lowpass', 120, 1, .2);
+
+      const knock = t => { note(t, 170, .2, 'sine', .4, out, .004, .25); note(t, 230, .12, 'square', .09, out, .003, .5); note(t, 455, .09, 'triangle', .11, out, .003, .7); air(t, .1, 1100, .7, 1); };
+      const pluck = (t, f, v = .19) => { note(t, f, 1.2, 'triangle', v, hall, .006); note(t, f * 2.006, .4, 'sine', v * .35, hall, .004); };
+      const call = (t, a, b) => { note(t, a, .5, 'square', .05, hall, .02); note(t + S * 2, b, 2.2, 'triangle', .19, hall, .05, .984); };
+      const glass = (t, f) => note(t, f, 2.6, 'sine', .045, hall, .02, .993);
+      const jab = t => note(t, 370, .34, 'square', .1, filter('lowpass', 950, 1), .005, .97);
+
+      const score = {};
+      const on = (step, fn) => (score[step] = score[step] || []).push(fn);
+      [[0, 3322], [7, 2960], [14, 2794], [22, 2349], [134, 3322], [141, 3136], [150, 2794], [160, 2489], [172, 2349]]
+        .forEach(([s, f]) => on(s, t => glass(t, f)));
+      [38, 70, 102, 134].forEach(start => [0, 1, 2, 3, 5, 7].forEach(d => on(start + d, knock)));
+      [[47, 523], [49, 554], [52, 415], [55, 370], [57, 415], [60, 523], [64, 349], [144, 523], [146, 554], [149, 415], [152, 370], [155, 415], [158, 622], [161, 554]]
+        .forEach(([s, f]) => on(s, t => pluck(t, f)));
+      [[80, 831, 784], [112, 831, 784], [176, 622, 587]].forEach(([s, a, b]) => on(s, t => call(t, a, b)));
+      [[86, 1047, 831, 1109], [118, 1047, 831, 1109], [166, 932, 831, 1047], [186, 1047, 831, 1109]]
+        .forEach(([s, ...tones]) => tones.forEach((f, k) => on(s + k * 2, t => pluck(t, f, .13))));
+      [56, 71, 150, 167].forEach(s => on(s, jab));
+
+      let n = 0;
+      every(0, t => {
+        const s = n % LOOP;
+        if (s === 0) bed.gain.setTargetAtTime(1, t, .2);
+        if (s === 196) bed.gain.setTargetAtTime(.05, t, .12); // um respiro antes de recomeçar
+        if (s % 32 === 0) note(t, (n / 32) % 2 < 1 ? 155.6 : 138.6, 6.7, 'sawtooth', .075, filter('lowpass', 650, 2, bed), 2.6);
+        (score[s] || []).forEach(fn => fn(t));
+        n++;
+        return S;
+      });
+    }
+  })[name]();
+
+  const run = () => {
+    for (const l of loops) {
+      if (l.at < now() - 1) l.at = now();
+      while (l.at < now() + .25) l.at += l.fn(Math.max(l.at, now()));
+    }
+  };
+  run();
+  const timer = setInterval(run, 100);
+  return {
+    name, out,
+    stop(fade) {
+      clearInterval(timer);
+      out.gain.cancelScheduledValues(now());
+      out.gain.setValueAtTime(out.gain.value, now());
+      out.gain.linearRampToValueAtTime(0, now() + fade);
+      setTimeout(() => { live.forEach(o => o.stop()); comp.disconnect(); }, fade * 1000 + 150);
+    }
+  };
+}
+// o celular só libera o som depois de um toque
+for (const ev of ['pointerup', 'click', 'keydown']) window.addEventListener(ev, () => { wake(); applyMusic(); }, true);
+document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
+
+
+/* ---------- desenhos ---------- */
+function chestSVG(state, n) {
+  const body = `<rect x="7" y="44" width="86" height="40" rx="3" fill="#6b3f22"/>
+    <path d="M7 58H93M7 71H93" stroke="#41230f" stroke-width="2"/>
+    <path d="M19 44V84M81 44V84" stroke="#453e4c" stroke-width="8"/>
+    <g fill="#c4963a"><circle cx="19" cy="62" r="2"/><circle cx="19" cy="77" r="2"/><circle cx="81" cy="62" r="2"/><circle cx="81" cy="77" r="2"/></g>`;
+  const plate = y => `<rect x="33" y="${y}" width="34" height="24" rx="4" fill="#d09c3e" stroke="#6d4a10" stroke-width="2"/>` +
+    (n ? `<text x="50" y="${y + 18.5}" text-anchor="middle">${n}</text>`
+       : `<circle cx="50" cy="${y + 9}" r="3.5" fill="#2a1a08"/><rect x="48.3" y="${y + 10}" width="3.4" height="9" fill="#2a1a08"/>`);
+  if (state === 'closed') return `<svg viewBox="0 0 100 92">
+    <ellipse cx="50" cy="86" rx="47" ry="5" fill="#000" opacity=".55"/>
+    <path d="M7 44V35C7 19 23 12 50 12s43 7 43 23v9z" fill="#85512c"/>
+    <path d="M9 30C19 22 33 20 50 20s31 2 41 10" stroke="#55311a" stroke-width="2" fill="none"/>
+    <path d="M19 18V44M81 18V44" stroke="#453e4c" stroke-width="8"/>
+    ${body}<rect x="5" y="40" width="90" height="8" rx="2" fill="#56505f"/>${plate(35)}</svg>`;
+  const inside = state === 'bomb'
+    ? `<circle cx="50" cy="32" r="17" fill="#121016"/><circle cx="43" cy="26" r="4" fill="#6b6775"/>
+       <path d="M52 16q4-11 14-8" stroke="#e8d9b0" stroke-width="3" fill="none"/>
+       <path class="spark" d="M66 -3l3 7 8-2-5 6 6 5-9 0-2 8-4-7-8 3 4-7-6-5 9 0z" fill="#ffb21f"/>`
+    : `<g fill="#e8b84a" stroke="#8a5f14"><circle cx="30" cy="41" r="6"/><circle cx="41" cy="39" r="6"/><circle cx="53" cy="41" r="6"/><circle cx="65" cy="39" r="6"/><circle cx="73" cy="42" r="5"/></g>`;
+  return `<svg viewBox="0 0 100 92">
+    <ellipse cx="50" cy="86" rx="47" ry="5" fill="#000" opacity=".55"/>
+    <path d="M12 38L8 16C8 7 24 4 50 4s42 3 42 12l-4 22z" fill="#4a2a14"/>
+    <path d="M19 8L22 38M81 8L78 38" stroke="#36303c" stroke-width="7"/>
+    <path d="M7 45L14 34H86L93 45z" fill="#150b05"/>
+    ${inside}${body}<rect x="5" y="43" width="90" height="5" rx="2" fill="#56505f"/>${plate(52)}</svg>`;
+}
+const CLAW = `<svg viewBox="0 0 60 52"><path d="M16 0h28l8 22H8z" fill="#5a626f"/><rect x="9" y="18" width="42" height="12" rx="5" fill="#737d8c"/>
+  <g fill="#8a94a3" stroke="#2b3039" stroke-width="1.5"><rect x="9" y="27" width="9" height="22" rx="4"/><rect x="20" y="28" width="9" height="24" rx="4"/><rect x="31" y="28" width="9" height="24" rx="4"/><rect x="42" y="27" width="9" height="22" rx="4"/></g></svg>`;
+const hand = flip => `<svg viewBox="0 0 80 112"><g ${flip ? 'transform="translate(80 0) scale(-1 1)"' : ''}>
+  <path d="M10 118L20 70h40l8 48z" fill="#234a50"/><rect x="18" y="64" width="44" height="13" rx="4" fill="#32686f"/>
+  <path d="M22 66C17 52 18 38 24 33h33c6 5 7 19 3 33z" fill="#b98360"/>
+  <g fill="#b98360" stroke="#7d5036" stroke-width="1.5"><rect x="22" y="13" width="9" height="30" rx="4.5"/><rect x="31.5" y="7" width="9" height="36" rx="4.5"/><rect x="41" y="9" width="9" height="34" rx="4.5"/><rect x="50.5" y="16" width="8" height="28" rx="4"/>
+  <rect x="58" y="38" width="10" height="27" rx="5" transform="rotate(28 63 52)"/></g></g></svg>`;
+const rivalHand = flip => hand(flip).replace('#234a50', '#4b2630').replace('#32686f', '#6b3a47');
+const botArt = $('robot').innerHTML;
+const manArt = `<path d="M46 170V44q0-12 12-12h84q12 0 12 12v126z" fill="#1b1009" stroke="#3a2413" stroke-width="3"/>
+<path data-p d="M99 92C62 94 30 106 20 170H99z" fill="#4b2630" stroke="#7a4451" stroke-width="2"/>
+<path data-p d="M101 92c37 2 69 14 79 78H101z" fill="#3c1e27" stroke="#7a4451" stroke-width="2"/>
+<rect data-p x="87" y="76" width="26" height="24" fill="#9c6c4c"/>
+<g data-p id="head">
+<path d="M54 94C44 42 64 6 100 6s56 36 46 88l-18-8H72z" fill="#4b2630" stroke="#7a4451" stroke-width="2"/>
+<ellipse cx="100" cy="53" rx="31" ry="37" fill="#b98360"/>
+<path d="M69 48C68 24 83 16 100 16s32 8 31 32c-13-3-24-9-31-17-7 9-18 14-31 17z" fill="#1d120c"/>
+<g class="eyes"><ellipse cx="88" cy="55" rx="5" ry="3.5" fill="#f4efe4"/><ellipse cx="112" cy="55" rx="5" ry="3.5" fill="#f4efe4"/><circle cx="88" cy="55" r="2.2" fill="#1d120c"/><circle cx="112" cy="55" r="2.2" fill="#1d120c"/></g>
+<path d="M80 46l15 4M120 46l-15 4" stroke="#2a170e" stroke-width="3" stroke-linecap="round"/>
+<path d="M101 57l-4 13h7" fill="none" stroke="#8a5a3c" stroke-width="2"/>
+<path d="M89 80q11-4 22 0" fill="none" stroke="#5d2f22" stroke-width="3" stroke-linecap="round"/></g>`;
+function dress(man) {
+  robot.innerHTML = man ? manArt : botArt;
+  robot.classList.toggle('man', man);
+  ['claw-l', 'claw-r'].forEach((id, k) => { $(id).innerHTML = man ? rivalHand(k === 0) : CLAW; $(id).classList.toggle('man', man); });
+}
+dress(false);
+$('hand-l').innerHTML = hand(false);
+$('hand-r').innerHTML = hand(true);
+$('bigchest').innerHTML = chestSVG('closed').replace('<svg viewBox="0 0 100 92">', '<svg viewBox="-14 -2 128 94">').replace('</svg>',
+  `<defs><radialGradient id="red"><stop offset="0" stop-color="#ff1d1d" stop-opacity=".9"/><stop offset="1" stop-color="#ff1d1d" stop-opacity="0"/></radialGradient></defs>
+   <circle class="pulse" cx="50" cy="47" r="17" fill="url(#red)"/>
+   <path d="M93 62q13 1 9-13t0-19" stroke="#e8d9b0" stroke-width="2.2" fill="none"/>
+   <path class="spark" d="M102 15l2.5 6 7-2-4 5 5 4-7 1-1 7-4-6-6 3 3-6-5-4 7-1z" fill="#ffb21f"/></svg>`);
+
+/* ---------- lâmpada fraca que pisca ---------- */
+let baseLight = .62;
+const setLight = v => app.style.setProperty('--light', v.toFixed(2));
+function flicker() {
+  let t = 0;
+  if (!calm) {
+    const steps = [];
+    const dips = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < dips; i++) steps.push(rnd(.04, .28), rnd(.45, .75));
+    for (let i = 0; i <= steps.length; i++) {
+      setTimeout(() => setLight(i < steps.length ? steps[i] : baseLight), t);
+      t += rnd(150, 240);
+    }
+  }
+  setTimeout(flicker, t + rnd(1800, 5000));
+}
+setTimeout(flicker, 1200);
+
+/* ---------- explosão, sangue e peças voando ---------- */
+let bits = [], splats = [], limbs = [], raf = 0, W = 0, H = 0;
+function sizeFx() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  W = app.clientWidth; H = app.clientHeight;
+  fx.width = W * d; fx.height = H * d;
+  cx.setTransform(d, 0, 0, d, 0, 0);
+}
+function clearFx() {
+  cancelAnimationFrame(raf); bits = []; splats = [];
+  for (const l of limbs) l.reset();
+  limbs = [];
+  sizeFx(); cx.clearRect(0, 0, W, H);
+  app.classList.remove('shake');
+  $('hurt').classList.remove('on');
+}
+function spawn(type, x, y, n, speed, color, size) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), v = rnd(speed * .2, speed);
+    bits.push({
+      type, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * .35,
+      r: rnd(size * .5, size * 1.4), rot: rnd(0, 6.3), spin: rnd(-12, 12),
+      color: Array.isArray(color) ? pick(color) : color, age: 0,
+      life: type === 'fire' ? rnd(.25, .7) : type === 'smoke' ? rnd(.8, 1.6) : 5,
+      pts: Array.from({ length: 7 }, () => rnd(.55, 1.35))
+    });
+  }
+}
+function addSplat(colors, delay) {
+  const r = rnd(14, Math.max(22, Math.min(W, H) * .1));
+  // boa parte dos borrões vai nas bordas, como se batesse na "câmera"
+  const x = Math.random() < .55 ? (Math.random() < .5 ? rnd(0, W * .2) : rnd(W * .8, W)) : rnd(0, W);
+  splats.push({
+    x, y: rnd(0, H * .78), r, color: pick(colors), delay,
+    dots: Array.from({ length: 14 }, () => ({ a: rnd(0, 6.3), d: rnd(.7, 2.3), r: rnd(.08, .36) })),
+    drips: Array.from({ length: 3 }, () => ({ dx: rnd(-.7, .7), w: rnd(.12, .28), len: rnd(1.5, 5) }))
+  });
+}
+function center(el) {
+  const a = app.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return [r.left - a.left + r.width / 2, r.top - a.top + r.height / 2];
+}
+// partes do robô (dentro do desenho) e mãos (na tela) saem voando
+function svgLimb(el) {
+  const b = el.getBBox(), mx = b.x + b.width / 2, my = b.y + b.height / 2;
+  return { x: 0, y: 0, a: 0, vx: rnd(-260, 260), vy: rnd(-420, -120), va: rnd(-500, 500), g: 800,
+    set() { el.setAttribute('transform', `translate(${this.x} ${this.y}) rotate(${this.a} ${mx} ${my})`); },
+    reset() { el.removeAttribute('transform'); } };
+}
+function domLimb(el, dir) {
+  return { x: 0, y: 0, a: 0, vx: dir * rnd(60, 260), vy: rnd(-900, -500), va: dir * rnd(200, 600), g: 1500,
+    set() { el.style.transition = 'none'; el.style.transform = `translate(${this.x}px,${this.y}px) rotate(${this.a}deg)`; },
+    reset() { el.style.transition = ''; el.style.transform = ''; } };
+}
+function explode(chestEl, who) {
+  clearFx();
+  const [x, y] = center(chestEl);
+  const k = Math.max(.75, Math.min(W, 1000) / 480);
+  const red = ['#c3121f', '#9c0b16', '#e01b2b', '#6e050d'];
+  spawn('fire', x, y, 80, 450 * k, ['#fff3b0', '#ffb21f', '#ff6a13', '#e0340e'], 18);
+  spawn('smoke', x, y, 24, 200 * k, ['#2a242c', '#3b343d'], 24);
+  spawn('chunk', x, y, 24, 800 * k, ['#85512c', '#6b3f22', '#453e4c'], 8);
+  if (who === 'eu') {
+    // em primeira pessoa: o sangue vem de baixo e bate na tela
+    spawn('drop', W / 2, H * .92, 360, 1200 * k, red, 5);
+    spawn('chunk', W / 2, H * .9, 44, 1000 * k, ['#8f0f19', '#b3232e', '#c96a6d', '#234a50', '#b98360'], 13);
+    spawn('bone', W / 2, H * .9, 12, 950 * k, '#efe6d2', 12);
+    spawn('eye', W / 2, H * .8, 2, 700 * k, '#f4efe4', 14);
+    for (let i = 0; i < 34; i++) addSplat(red, rnd(.05, 1));
+    $('hurt').classList.add('on');
+    limbs = [domLimb($('hand-l'), -1), domLimb($('hand-r'), 1)];
+  } else {
+    const [vx, vy] = center($('head'));
+    spawn('drop', vx, vy + 40, 300, 900 * k, red, 4.5);
+    spawn('chunk', vx, vy + 40, 40, 750 * k, NET ? ['#8f0f19', '#b3232e', '#c96a6d', '#4b2630', '#b98360'] : ['#8f0f19', '#b3232e', '#737d8c', '#49505b'], 11);
+    if (NET) spawn('bone', vx, vy + 40, 12, 800 * k, '#efe6d2', 11);
+    else spawn('spark', vx, vy, 90, 950 * k, ['#fff3b0', '#ffd23f', '#7fe3ff'], 3);
+    spawn('eye', vx, vy, 2, 650 * k, NET ? '#f4efe4' : '#ff3b3b', 9);
+    for (let i = 0; i < 18; i++) addSplat(red, rnd(.05, .9));
+    limbs = [...robot.querySelectorAll('[data-p]')].map(svgLimb).concat(domLimb($('claw-l'), -1), domLimb($('claw-r'), 1));
+  }
+  if (!calm) app.classList.add('shake');
+  sfx.boom();
+  const t0 = performance.now();
+  let last = t0;
+  const frame = now => {
+    const t = (now - t0) / 1000, dt = Math.min((now - last) / 1000, .05);
+    last = now;
+    for (const l of limbs) { l.vy += l.g * dt; l.x += l.vx * dt; l.y += l.vy * dt; l.a += l.va * dt; l.set(); }
+    draw(t, dt);
+    if (t < 4) raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+}
+function draw(t, dt) {
+  cx.clearRect(0, 0, W, H);
+  for (const s of splats) {
+    if (t < s.delay) continue;
+    const g = Math.min(1, (t - s.delay) * 12), r = s.r * g;
+    cx.fillStyle = s.color; cx.globalAlpha = .9;
+    cx.beginPath(); cx.arc(s.x, s.y, r, 0, 6.3);
+    for (const d of s.dots) {
+      const px = s.x + Math.cos(d.a) * r * d.d, py = s.y + Math.sin(d.a) * r * d.d;
+      cx.moveTo(px + r * d.r, py); cx.arc(px, py, r * d.r, 0, 6.3);
+    }
+    cx.fill();
+    for (const d of s.drips) {
+      const len = s.r * d.len * Math.min(1, (t - s.delay) / 1.8), w = s.r * d.w, px = s.x + d.dx * r;
+      cx.fillRect(px - w / 2, s.y, w, len);
+      cx.beginPath(); cx.arc(px, s.y + len, w * .75, 0, 6.3); cx.fill();
+    }
+  }
+  cx.globalAlpha = 1;
+  if (t < .16) { cx.fillStyle = `rgba(255,240,200,${.85 * (1 - t / .16)})`; cx.fillRect(0, 0, W, H); }
+  bits = bits.filter(p => p.age < p.life && p.y < H + 80);
+  for (const p of bits) {
+    p.age += dt;
+    const soft = p.type === 'fire' || p.type === 'smoke';
+    p.vy += (soft ? -90 : 1500) * dt;
+    if (soft) { p.vx *= .93; p.vy *= .93; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt;
+    if (!soft && p.type !== 'drop' && p.type !== 'spark' && p.y > H - 14 && p.vy > 0) {
+      p.y = H - 14; p.vy *= -.35; p.vx *= .7; p.spin *= .6;
+    }
+    cx.save();
+    cx.translate(p.x, p.y);
+    cx.fillStyle = cx.strokeStyle = p.color;
+    cx.lineCap = 'round';
+    const f = 1 - p.age / p.life, r = p.r;
+    if (soft) {
+      cx.globalAlpha = p.type === 'fire' ? f : f * .7;
+      cx.beginPath(); cx.arc(0, 0, r * (1.6 - f), 0, 6.3); cx.fill();
+    } else if (p.type === 'drop' || p.type === 'spark') {
+      cx.lineWidth = r * (p.type === 'spark' ? .8 : 1.6);
+      cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-p.vx * .022, -p.vy * .022); cx.stroke();
+    } else {
+      cx.rotate(p.rot);
+      if (p.type === 'chunk') {
+        cx.beginPath();
+        p.pts.forEach((m, i) => { const q = i / p.pts.length * 6.3; cx[i ? 'lineTo' : 'moveTo'](Math.cos(q) * r * m, Math.sin(q) * r * m); });
+        cx.fill();
+      } else if (p.type === 'bone') {
+        cx.lineWidth = r * .5;
+        cx.beginPath(); cx.moveTo(-r, 0); cx.lineTo(r, 0); cx.stroke();
+        for (const [bx, by] of [[-1, -.3], [-1, .3], [1, -.3], [1, .3]]) { cx.beginPath(); cx.arc(bx * r, by * r, r * .34, 0, 6.3); cx.fill(); }
+      } else {
+        cx.beginPath(); cx.arc(0, 0, r, 0, 6.3); cx.fill();
+        cx.fillStyle = '#245b8a'; cx.beginPath(); cx.arc(r * .35, 0, r * .48, 0, 6.3); cx.fill();
+        cx.fillStyle = '#08070a'; cx.beginPath(); cx.arc(r * .45, 0, r * .24, 0, 6.3); cx.fill();
+      }
+    }
+    cx.restore();
+  }
+}
+
+/* ---------- mesa ---------- */
+const chests = () => [...$('chests').children];
+let cols = 5;
+function layout() {
+  const w = arena.clientWidth, h = arena.clientHeight;
+  if (!w || !h) return;
+  const wide = w / h > 1.7;
+  cols = wide ? 10 : 5;
+  const rows = 20 / cols;
+  const rh = Math.max(80, Math.min(wide ? h * .38 : h * .3, 220)), rw = rh * 1.25;
+  Object.assign(robot.style, { width: rw + 'px', height: rh + 'px', left: (w - rw) / 2 + 'px' });
+  const top = rh * .84;
+  $('table').style.top = top + 'px';
+  const cw = rw * .22;
+  [['claw-l', -1], ['claw-r', 1]].forEach(([id, d]) =>
+    Object.assign($(id).style, { width: cw + 'px', left: w / 2 + d * rw * .42 - cw / 2 + 'px', top: top - cw * (NET ? .95 : .45) + 'px' }));
+  const hw = Math.max(52, Math.min(w * .17, h * .17, 100)), hh = hw * 1.4;
+  [['hand-l', .01], ['hand-r', .99]].forEach(([id, p]) =>
+    Object.assign($(id).style, { width: hw + 'px', left: p * w - (p > .5 ? hw : 0) + 'px', top: h - hh * (wide ? .42 : .68) + 'px' }));
+  const y0 = top + (wide ? 8 : 18), y1 = h - (wide ? 6 : hh * .55);
+  const rowH = (y1 - y0) / rows;
+  chests().forEach((el, i) => {
+    const r = Math.floor(i / cols), c = i % cols, t = (r + .5) / rows;
+    const cell = w * ((wide ? .84 : .88) + .1 * t) / cols;
+    const size = Math.min(cell * .9, rowH * 1.02, 118) * (.9 + .1 * t);
+    Object.assign(el.style, { width: size + 'px', left: w / 2 + (c - (cols - 1) / 2) * cell - size / 2 + 'px', top: y0 + (r + .5) * rowH - size * .46 + 'px' });
+  });
+  const sx = w / 2 + rw * .34;
+  Object.assign($('say').style, { left: sx + 'px', top: rh * .08 + 'px', maxWidth: Math.max(84, w - sx - 8) + 'px' });
+}
+function reach(el, chest) {
+  const a = el.getBoundingClientRect(), b = chest.getBoundingClientRect();
+  const mine = el.classList.contains('hand');
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = mine ? b.bottom - 6 - a.top : b.top + 8 - a.bottom;
+  el.style.transform = `translate(${dx}px,${dy}px)`;
+}
+
+/* ---------- partida ---------- */
+let G = null, token = 0, NET = null, busy = false;
+const randomBombs = () => { const k = pick(KS), set = new Set(); while (set.size < k) set.add(Math.floor(Math.random() * N)); return set; };
+const other = w => w === 'eu' ? 'ia' : 'eu';
+const later = (ms, fn) => { const id = token; setTimeout(() => { if (id === token) fn(); }, ms); };
+const wait = ms => new Promise(res => later(ms, res));
+const msg = t => { $('msg').textContent = t; };
+const say = t => { $('say').textContent = t; };
+function buttons(list, hidden) {
+  const row = $('btns');
+  row.style.visibility = hidden ? 'hidden' : '';
+  if (!list) return;
+  row.replaceChildren(...list.map(b => {
+    const el = document.createElement('button');
+    el.className = 'btn ' + (b.kind || '');
+    el.innerHTML = b.label + (b.note ? `<small>${b.note}</small>` : '');
+    el.disabled = !!b.off;
+    if (b.id) el.id = b.id;
+    el.onclick = b.go;
+    return el;
+  }));
+}
+const mainButtons = (off, blocked) => buttons([
+  { id: 'btnOpen', label: 'Abrir um baú', note: 'você escolhe qual', kind: 'primary', off, go: () => {
+      setPicking(true);
+      msg('Toque no baú que você quer abrir.');
+      buttons([{ label: 'Voltar', go: choices }]);
+    } },
+  { id: 'btnSkip', label: 'Pular a vez', note: blocked ? 'não dá pra pular de volta' : 'depois você abre 3', kind: 'danger', off: off || blocked, go: () => { record({ t: 's' }); skip('eu'); } }
+]);
+function reset() {
+  token++;
+  clearFx();
+  busy = false;
+  $('again').hidden = false; $('again').disabled = false;
+  robot.classList.remove('thinking');
+  for (const id of ['hand-l', 'hand-r', 'claw-l', 'claw-r']) $(id).style.transform = '';
+  say(''); msg('');
+  $('end').hidden = true;
+}
+function showMenu() {
+  netStop(); reset(); G = null;
+  $('mainBtns').hidden = false; $('multiBtns').hidden = true;
+  $('lobby').hidden = true;
+  baseLight = .62; setLight(baseLight);
+  app.classList.remove('playing');
+  setMusic('menu');
+  $('game').hidden = true; $('menu').hidden = false;
+}
+function startGame() {
+  reset();
+  const bombs = NET ? new Set(NET.bombs) : randomBombs();
+  $('lobby').hidden = true;
+  $('toMenu').hidden = !!NET;
+  dress(!!NET);
+  if (NET) try { history.pushState({ jogo: 1 }, ''); } catch (e) {}
+  G = { bombs, opened: new Set(), debt: { eu: false, ia: false }, turn: null, need: 0, total: 0, picking: false, doubted: false };
+  baseLight = .72; setLight(baseLight);
+  app.classList.add('playing');
+  setMusic('game');
+  $('splash').hidden = true;
+  $('menu').hidden = true; $('game').hidden = false;
+  $('chests').replaceChildren(...Array.from({ length: N }, (_, i) => {
+    const b = document.createElement('button');
+    b.className = 'chest';
+    b.setAttribute('aria-label', 'Baú ' + (i + 1));
+    b.innerHTML = chestSVG('closed', i + 1);
+    b.onclick = () => clickChest(i);
+    return b;
+  }));
+  layout();
+  beginTurn(!NET || NET.first === NET.role ? 'eu' : 'ia');
+}
+function refresh() {
+  const owe = G.debt.eu ? ' · você abre 3' : '';
+  $('left').textContent = `${N - G.opened.size} baús fechados${owe}`;
+}
+function setPicking(on) {
+  G.picking = on;
+  $('chests').classList.toggle('pick', on);
+}
+function choices() {
+  setPicking(false);
+  msg(NET && G.debt.ia ? 'O adversário pulou. O que você vai fazer?' : 'O que você vai fazer?');
+  mainButtons(false, G.debt.ia);
+}
+function beginTurn(who) {
+  G.turn = who;
+  G.need = G.total = G.debt[who] ? Math.min(3, N - G.opened.size) : 1;
+  setPicking(false);
+  $('turn').textContent = who === 'eu' ? 'Sua vez' : NET ? 'Vez do adversário' : 'Vez da IA';
+  refresh();
+  if (who === 'ia') return NET ? rivalTurn() : botTurn();
+  say('');
+  if (G.debt.eu) {
+    setPicking(true);
+    buttons(null, true);
+    msg(`Você pulou antes: toque em ${G.need} baús (0 de ${G.need}).`);
+  } else choices();
+}
+function skip(who) {
+  G.debt[who] = true;
+  G.turn = null;
+  setPicking(false);
+  mainButtons(true);
+  sfx.skip();
+  refresh();
+  msg(who === 'eu' ? 'Você pulou. Na próxima, são 3 baús.' : '');
+  later(1500, () => beginTurn(other(who)));
+}
+function clickChest(i) {
+  if (!G || G.turn !== 'eu' || G.opened.has(i)) return;
+  if (!G.picking) { msg('Primeiro toque em "Abrir um baú".'); return; }
+  buttons(null, true);
+  record({ t: 'o', i });
+  openChest(i, 'eu');
+}
+async function openChest(i, who) {
+  const el = chests()[i];
+  const side = i % cols < cols / 2 ? 'l' : 'r';
+  const arm = $((who === 'eu' ? 'hand-' : 'claw-') + side);
+  setPicking(false);
+  reach(arm, el);
+  await wait(480);
+  el.classList.add('shaking');
+  sfx.creak();
+  await wait(850);
+  el.classList.remove('shaking');
+  G.opened.add(i);
+  if (G.bombs.has(i)) { await die(who, i); return false; }
+  el.innerHTML = chestSVG('safe', i + 1);
+  el.classList.add('open');
+  el.setAttribute('aria-label', `Baú ${i + 1}, seguro`);
+  sfx.coin();
+  G.need--;
+  refresh();
+  msg(who === 'eu' ? 'Estava seguro.' : '');
+  await wait(550);
+  arm.style.transform = '';
+  if (G.need > 0) {
+    if (who === 'eu') {
+      msg(`Seguro! Escolha o próximo (${G.total - G.need} de ${G.total}).`);
+      setPicking(true);
+    }
+    return true;
+  }
+  G.debt[who] = false;
+  G.turn = null;
+  refresh();
+  await wait(500);
+  beginTurn(other(who));
+  return true;
+}
+async function botTurn() {
+  // a IA faz as contas por dentro; nada disso aparece na tela
+  const s = G.opened.size;
+  const canSkip = !G.debt.ia && !G.debt.eu;
+  // pula quando a conta manda; no resto é quase empate, e a dúvida bate só uma vez por partida
+  const better = canSkip && brain.skipValue(s) > brain.openValue(s, false) + 1e-9;
+  const doubt = canSkip && !better && !G.doubted && s >= 3;
+  if (doubt) G.doubted = true;
+  const skipping = better || (doubt && Math.random() < .6);
+  mainButtons(true);
+  msg('');
+  say('');
+  robot.classList.add('thinking');
+  // quando fica na dúvida, ela só demora mais, com os olhos procurando
+  await wait(doubt || better ? 3200 : 1500);
+  if (skipping) {
+    robot.classList.remove('thinking');
+    say('Passo.');
+    await wait(1200);
+    return skip('ia');
+  }
+  const total = G.total;
+  for (let n = 1; n <= total; n++) {
+    const free = [...Array(N).keys()].filter(i => !G.opened.has(i));
+    // faro: metade das vezes ela percebe o explosivo e troca de baú, sem contar pra ninguém
+    let choice = pick(free);
+    const clean = free.filter(i => !G.bombs.has(i));
+    if (G.bombs.has(choice) && clean.length && Math.random() < .5) choice = pick(clean);
+    robot.classList.add('thinking');
+    for (let h = 0; h < 7; h++) {
+      const el = chests()[pick(free)];
+      el.classList.add('mark');
+      sfx.tick();
+      await wait(120 + h * 28);
+      el.classList.remove('mark');
+    }
+    robot.classList.remove('thinking');
+    chests()[choice].classList.add('mark');
+    await wait(800);
+    chests()[choice].classList.remove('mark');
+    if (!await openChest(choice, 'ia')) return;
+  }
+}
+async function die(who, i) {
+  const el = chests()[i];
+  G.turn = null;
+  buttons(null, true);
+  el.innerHTML = chestSVG('bomb', i + 1);
+  el.className = 'chest open bomb boom';
+  $('turn').textContent = 'É bomba!';
+  msg(`O baú ${i + 1} era explosivo.`);
+  say('');
+  setMusic(null);
+  sfx.fuse();
+  await wait(600);
+  explode(el, who);
+  say('');
+  $('turn').textContent = 'BOOM!';
+  for (const b of G.bombs) if (b !== i) {
+    const c = chests()[b];
+    c.innerHTML = chestSVG('bomb', b + 1);
+    c.className = 'chest open bomb';
+  }
+  await wait(2000);
+  finish(who, i);
+}
+function finish(dead, i) {
+  const won = dead === 'ia';
+  $('end').classList.toggle('win', won);
+  $('endTitle').textContent = won ? 'Você venceu' : 'Você morreu';
+  $('endText').textContent = won ? `${NET ? 'O adversário' : 'A IA'} explodiu no baú ${i + 1}.` : `O baú ${i + 1} era explosivo.`;
+  $('endBombs').textContent = `Nesta partida eram ${G.bombs.size} baús explosivos.`;
+  $('again').textContent = won || NET ? 'Jogar de novo' : 'Repetir';
+  if (NET) { NET.phase = 'over'; endNote(); checkRematch(); }
+  if (won) sfx.win();
+  $('end').hidden = false;
+}
+
+/* ---------- online ---------- */
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const topicOf = code => 'baumaldito-q7x2m/v1/' + code;
+const NO_NET = 'Não consegui conectar. Confira a internet. Se o jogo estiver aberto dentro do Claude, o online não funciona lá.';
+
+// cliente MQTT mínimo: só entra num tópico, manda e recebe
+function mqttLink(url, topic, onData) {
+  let ws = null, ping = 0, closed = false, ready = false, buf = [], rx = 0;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const packet = (head, body) => {
+    const len = [];
+    let n = body.length;
+    do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n);
+    return new Uint8Array([head, ...len, ...body]);
+  };
+  const retry = () => { ready = false; clearInterval(ping); if (!closed) setTimeout(open, 1500); };
+  function open() {
+    if (closed) return;
+    try { ws = new WebSocket(url, 'mqtt'); } catch (e) { return retry(); }
+    ws.binaryType = 'arraybuffer'; buf = []; rx = Date.now();
+    ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('bm' + Math.random().toString(36).slice(2, 12))]));
+    ws.onmessage = e => { rx = Date.now(); for (const b of new Uint8Array(e.data)) buf.push(b); parse(); };
+    ws.onclose = retry;
+  }
+  function parse() {
+    for (;;) {
+      let n = 0, mul = 1, p = 1, d;
+      do { if (p >= buf.length) return; d = buf[p++]; n += (d & 127) * mul; mul *= 128; } while (d & 128);
+      if (buf.length < p + n) return;
+      const head = buf[0], body = buf.slice(p, p + n);
+      buf = buf.slice(p + n);
+      if (head >> 4 === 2 && body[1] === 0) {
+        ws.send(packet(0x82, [0, 1, ...str(topic), 0]));
+        clearInterval(ping);
+        ping = setInterval(() => {
+          if (Date.now() - rx > 50000) { ws.onclose = null; ws.close(); return retry(); }
+          if (ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0]));
+        }, 20000);
+      } else if (head >> 4 === 9) ready = true;
+      else if (head >> 4 === 3) {
+        const start = 2 + ((body[0] << 8) | body[1]) + ((head & 6) ? 2 : 0);
+        try { onData(JSON.parse(dec.decode(new Uint8Array(body.slice(start))))); } catch (e) { console.error(e); }
+      }
+    }
+  }
+  open();
+  return {
+    ready: () => ready && ws.readyState === 1,
+    send(obj) { if (ready && ws.readyState === 1) ws.send(packet(0x30, [...str(topic), ...enc.encode(JSON.stringify(obj))])); },
+    close() { closed = true; clearInterval(ping); if (ws) { ws.onclose = null; ws.close(); } }
+  };
+}
+
+const lobbyMsg = t => { $('lobbyMsg').textContent = t; };
+function lobby(mode) {
+  $('menu').hidden = true; $('lobby').hidden = false;
+  $('lobbyTitle').textContent = mode === 'create' ? 'Código da sua sala' : 'Digite o código da sala';
+  $('codeShow').hidden = mode !== 'create';
+  $('joinForm').hidden = mode !== 'join';
+}
+function netStop() {
+  const n = NET;
+  if (!n) return;
+  NET = null;
+  clearInterval(n.timer);
+  n.links.forEach(l => { l.send({ r: n.role, id: n.id, to: n.rival, bye: true }); l.close(); });
+}
+function netStart(role, code) {
+  netStop();
+  const now = Date.now();
+  const n = NET = { role, code, id: Math.random().toString(36).slice(2, 10), rival: null, phase: role === 'h' ? 'check' : 'seek',
+    match: 0, bombs: null, first: 'h', log: [], done: 0, again: 0, rivalAgain: 0, born: now, seen: now, last: now, sent: 0, since: 0 };
+  n.links = BROKERS.map(u => mqttLink(u, topicOf(code), m => { if (NET === n) receive(m); }));
+  n.timer = setInterval(tick, 500);
+}
+function hostRoom() {
+  lobby('create');
+  $('codeShow').textContent = '···';
+  lobbyMsg('Abrindo a sala…');
+  netStart('h', String(100 + Math.floor(Math.random() * 900)));
+}
+function publish() {
+  const n = NET;
+  if (!n || n.phase === 'check' || n.phase === 'gone') return;
+  n.sent = Date.now();
+  const m = { r: n.role, id: n.id, to: n.rival, m: n.match, log: n.log, again: n.again };
+  if (n.role === 'h') { m.b = n.bombs; m.f = n.first; }
+  n.links.forEach(l => l.send(m));
+}
+function tick() {
+  const n = NET, now = Date.now();
+  if (!n) return;
+  if (now - n.last > 5000) n.seen = now; // a aba ficou parada: isso não conta como queda
+  n.last = now;
+  const on = n.links.some(l => l.ready());
+  if (!on && (n.phase === 'check' || n.phase === 'seek') && now - n.born > 9000) lobbyMsg(NO_NET);
+  if (n.phase === 'check') {
+    if (!on) return;
+    n.since = n.since || now;
+    // espera um pouco pra ter certeza de que ninguém está usando o código
+    if (now - n.since > 1800) {
+      n.phase = 'wait';
+      $('codeShow').textContent = n.code;
+      lobbyMsg('Mande esse código pro seu amigo. A partida começa quando ele entrar.');
+    }
+    return;
+  }
+  if (now - n.sent >= 1500) publish();
+  if (n.phase === 'seek' && on && now - n.born > 8000 && !n.full) lobbyMsg('Ainda não achei a sala. Confira o código e peça pro seu amigo ficar com o jogo aberto.');
+  if ((n.phase === 'match' || n.phase === 'over') && now - n.seen > 45000) gone('O adversário sumiu', 'A conexão dele caiu. A partida acabou.');
+}
+const validBombs = b => Array.isArray(b) && b.length >= 2 && b.length <= 7 && b.every(i => Number.isInteger(i) && i >= 0 && i < N);
+function receive(m) {
+  const n = NET;
+  if (!m || typeof m.id !== 'string' || m.id === n.id || n.phase === 'gone') return;
+  if (n.phase === 'check') { if (m.r === 'h') hostRoom(); return; }
+  if (m.r === n.role || (m.r !== 'h' && m.r !== 'g')) return;
+  if (n.rival && m.id !== n.rival) return;
+  if (n.role === 'h') {
+    if (!n.rival) {
+      if (n.phase === 'wait' && !m.bye) { n.rival = m.id; newMatch(); }
+      return;
+    }
+  } else if (m.to !== n.id) {
+    if (n.phase === 'seek' && m.to) { n.full = true; lobbyMsg('Essa sala já está cheia.'); }
+    return;
+  } else n.rival = m.id;
+  if (m.bye) return gone('O adversário saiu', 'Ele fechou o jogo. A partida acabou.');
+  n.seen = Date.now();
+  if (n.role === 'g' && m.m > n.match && validBombs(m.b)) {
+    n.match = m.m; n.bombs = m.b; n.first = m.f === 'g' ? 'g' : 'h';
+    n.log = []; n.done = 0; n.phase = 'match';
+    startGame();
+    publish();
+  }
+  if (m.m === n.match) {
+    if (Array.isArray(m.log)) for (let k = n.log.length; k < m.log.length && k < 60; k++) {
+      const a = m.log[k];
+      if (a && a.t === 's') n.log.push({ t: 's' });
+      else if (a && a.t === 'o' && Number.isInteger(a.i) && a.i >= 0 && a.i < N) n.log.push({ t: 'o', i: a.i });
+      else break;
+    }
+    n.rivalAgain = Number(m.again) || 0;
+    pump();
+    checkRematch();
+  }
+  if (Date.now() - n.sent > 1500) publish();
+}
+function newMatch() {
+  const n = NET;
+  n.match++;
+  n.bombs = [...randomBombs()];
+  n.first = Math.random() < .5 ? 'h' : 'g';
+  n.log = []; n.done = 0; n.phase = 'match';
+  publish();
+  startGame();
+}
+function record(a) {
+  if (!NET) return;
+  NET.log.push(a); NET.done = NET.log.length;
+  publish();
+}
+async function pump() {
+  const n = NET;
+  if (!n || busy || !G || G.turn !== 'ia' || n.done >= n.log.length) return;
+  const id = token, a = n.log[n.done++];
+  busy = true;
+  robot.classList.remove('thinking');
+  if (a.t === 's') { say('Passo.'); await wait(1000); skip('ia'); }
+  else if (!G.opened.has(a.i)) await openChest(a.i, 'ia');
+  if (id !== token) return;
+  busy = false;
+  pump();
+}
+function rivalTurn() {
+  mainButtons(true);
+  say('');
+  robot.classList.add('thinking');
+  msg(G.debt.ia ? `Ele pulou antes: agora tem que abrir ${G.need}.` : 'Esperando o adversário…');
+  pump();
+}
+function endNote() {
+  if (!NET || NET.phase !== 'over') return;
+  $('endBombs').textContent = `Nesta partida eram ${G.bombs.size} baús explosivos.`
+    + (NET.rivalAgain === NET.match && NET.again !== NET.match ? ' O adversário quer jogar de novo!' : '');
+}
+function checkRematch() {
+  const n = NET;
+  if (!n || n.phase !== 'over') return;
+  if (n.role === 'h' && n.again === n.match && n.rivalAgain === n.match) return newMatch();
+  endNote();
+}
+function gone(title, text) {
+  const n = NET;
+  if (!n || n.phase === 'gone') return;
+  const over = n.phase === 'over';
+  n.phase = 'gone';
+  clearInterval(n.timer);
+  n.links.forEach(l => l.close());
+  $('again').hidden = true;
+  if (over) { $('endBombs').textContent = 'O adversário saiu da sala.'; return; }
+  token++; busy = false;
+  setMusic(null);
+  buttons(null, true);
+  $('end').classList.add('win');
+  $('endTitle').textContent = title;
+  $('endText').textContent = text;
+  $('endBombs').textContent = '';
+  $('end').hidden = false;
+}
+// dentro do Claude a página não pode se ligar a outro celular
+const inClaude = !!window.claude;
+function noOnline() {
+  lobby('none');
+  $('lobbyTitle').textContent = 'Sala com código';
+  lobbyMsg('Aqui dentro do Claude a sala não conecta dois celulares. Pra jogar com um amigo, baixe o arquivo bau-maldito.html e abra no Chrome.');
+}
+$('create').onclick = () => { wake(); if (inClaude) return noOnline(); hostRoom(); };
+$('join').onclick = () => { wake(); if (inClaude) return noOnline(); netStop(); lobby('join'); lobbyMsg(''); $('codeInput').value = ''; $('codeInput').focus(); };
+const menuPage = multi => { $('mainBtns').hidden = multi; $('multiBtns').hidden = !multi; setMusic(multi ? 'game' : 'menu'); };
+$('multi').onclick = () => menuPage(true);
+$('menuBack').onclick = () => menuPage(false);
+$('lobbyBack').onclick = () => { showMenu(); menuPage(true); };
+$('codeInput').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3); };
+$('joinForm').onsubmit = e => {
+  e.preventDefault();
+  const code = $('codeInput').value;
+  if (code.length !== 3) return lobbyMsg('O código tem 3 números.');
+  wake();
+  $('codeInput').blur();
+  lobbyMsg('Procurando a sala…');
+  netStart('g', code);
+};
+// durante a partida online ninguém volta: segura o botão de voltar e avisa antes de fechar
+const inMatch = () => NET && NET.phase === 'match';
+window.addEventListener('popstate', () => { if (inMatch()) history.pushState({ jogo: 1 }, ''); });
+window.addEventListener('beforeunload', e => { if (inMatch()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('pagehide', e => { if (!e.persisted) netStop(); });
+
+/* ---------- botões ---------- */
+const soundLabel = () => { $('sound').textContent = $('soundMenu').textContent = muted ? 'Som: não' : 'Som: sim'; };
+$('start').onclick = () => { wake(); netStop(); startGame(); };
+$('again').onclick = () => {
+  if (!NET) return startGame();
+  NET.again = NET.match;
+  $('again').disabled = true;
+  $('again').textContent = 'Esperando o adversário…';
+  publish();
+  checkRematch();
+};
+$('endMenu').onclick = $('toMenu').onclick = showMenu;
+$('sound').onclick = $('soundMenu').onclick = () => {
+  muted = !muted; wake(); soundLabel(); applyMusic();
+  try { localStorage.setItem('roleta-mudo', muted ? '1' : '0'); } catch (e) {}
+};
+window.addEventListener('resize', () => { if (G) layout(); if (!bits.length && !splats.length) sizeFx(); });
+soundLabel();
+showMenu();
+$('splash').onclick = () => { $('splash').hidden = true; };
+window.claude?.hot?.snapshot?.(() => ({ playing: !!G && !NET }));
+const boot = data => { if (data && data.playing) startGame(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+window.__roleta = { song: () => song, brain, state: () => G, net: () => NET };
+})();
+</script>
+
+</body></html>
